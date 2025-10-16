@@ -82,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await response.json();
       setUser(data.user);
       localStorage.setItem('sarthi_user', JSON.stringify(data.user));
+      sessionStorage.removeItem('hasSeenIntro'); // Clear intro flag for new login
     } catch (error: any) {
       // If user already exists (409 conflict), login with email
       if (error.message && error.message.includes('409')) {
@@ -92,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const data = await loginResponse.json();
           setUser(data.user);
           localStorage.setItem('sarthi_user', JSON.stringify(data.user));
+          sessionStorage.removeItem('hasSeenIntro'); // Clear intro flag for existing user login
         } catch (loginError) {
           console.error('Login error after conflict:', loginError);
         }
@@ -136,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await response.json();
       setUser(data.user);
       localStorage.setItem('sarthi_user', JSON.stringify(data.user));
+      sessionStorage.removeItem('hasSeenIntro'); // Clear intro flag for login
     } catch (error) {
       console.error('Credentials sign-in error:', error);
       throw error;
@@ -148,6 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await response.json();
       setUser(result.user);
       localStorage.setItem('sarthi_user', JSON.stringify(result.user));
+      sessionStorage.removeItem('hasSeenIntro'); // Clear intro flag for signup
     } catch (error) {
       console.error('Signup error:', error);
       throw error;

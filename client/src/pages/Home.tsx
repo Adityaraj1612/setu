@@ -8,9 +8,11 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { WeatherWidget } from "@/components/WeatherWidget";
 import { ThreeScene } from "@/components/ThreeScene";
+import { IntroVideo } from "@/components/IntroVideo";
 
 export default function Home() {
   const { user } = useAuth();
+  const [showIntroVideo, setShowIntroVideo] = useState(false);
   const [locationPermission, setLocationPermission] = useState<'granted' | 'denied' | 'prompt'>('prompt');
   const [currentLocation, setCurrentLocation] = useState<{
     lat: number;
@@ -20,6 +22,13 @@ export default function Home() {
   const [locationError, setLocationError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Show intro video for new login session
+    const hasSeenIntro = sessionStorage.getItem('hasSeenIntro');
+    if (user && !hasSeenIntro) {
+      setShowIntroVideo(true);
+      sessionStorage.setItem('hasSeenIntro', 'true');
+    }
+
     // Check permission status
     if (navigator.permissions) {
       navigator.permissions.query({ name: 'geolocation' }).then((result) => {
@@ -29,7 +38,7 @@ export default function Home() {
         }
       });
     }
-  }, []);
+  }, [user]);
 
   const getCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -72,6 +81,10 @@ export default function Home() {
   const requestLocation = () => {
     getCurrentLocation();
   };
+
+  if (showIntroVideo) {
+    return <IntroVideo onVideoEnd={() => setShowIntroVideo(false)} />;
+  }
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-8 max-w-7xl">
