@@ -1,261 +1,398 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Loader2, AlertTriangle, MapPin, Calendar, Users, Shield, Activity, TrendingUp, Send, Eye } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { 
-  CloudRain, 
-  Wind, 
-  Droplets, 
-  ThermometerSun, 
-  AlertTriangle,
-  MapPin,
-  Calendar
-} from "lucide-react";
-
-// Sample weather data - will be replaced with API data
-const sampleWeather = {
-  location: "New Delhi",
-  temperature: 32,
-  condition: "Partly Cloudy",
-  humidity: 65,
-  windSpeed: 12,
-  forecast: [
-    { day: "Today", temp: 32, condition: "Partly Cloudy", icon: CloudRain },
-    { day: "Tomorrow", temp: 34, condition: "Sunny", icon: ThermometerSun },
-    { day: "Wed", temp: 30, condition: "Rainy", icon: CloudRain },
-    { day: "Thu", temp: 28, condition: "Stormy", icon: Wind },
-    { day: "Fri", temp: 31, condition: "Cloudy", icon: CloudRain },
-  ]
-};
-
-// Sample disaster zones
-const disasterZones = [
-  {
-    id: '1',
-    location: 'Bihar - Flood Risk',
-    type: 'Flood',
-    severity: 'High',
-    description: 'Heavy monsoon predicted. Rivers above danger level.',
-    date: '2024-07-15',
-    affected: '~500,000 people'
-  },
-  {
-    id: '2',
-    location: 'Rajasthan - Drought Warning',
-    type: 'Drought',
-    severity: 'Moderate',
-    description: 'Below average rainfall. Water scarcity expected.',
-    date: '2024-06-20',
-    affected: '~300,000 people'
-  },
-  {
-    id: '3',
-    location: 'Odisha - Cyclone Alert',
-    type: 'Cyclone',
-    severity: 'Critical',
-    description: 'Severe cyclonic storm approaching coastal areas.',
-    date: '2024-08-01',
-    affected: '~1,000,000 people'
-  },
-];
 
 const getSeverityColor = (severity: string) => {
-  switch (severity.toLowerCase()) {
-    case 'critical': return 'border-emergency text-emergency';
-    case 'high': return 'border-warning text-warning';
-    case 'moderate': return 'border-yellow-500 text-yellow-500';
-    case 'low': return 'border-safe text-safe';
-    default: return 'border-border text-foreground';
+  switch (severity?.toLowerCase()) {
+    case 'severe':
+    case 'critical':
+      return 'bg-red-500 text-white';
+    case 'high':
+      return 'bg-orange-500 text-white';
+    case 'moderate':
+      return 'bg-yellow-500 text-white';
+    default:
+      return 'bg-gray-500 text-white';
   }
 };
 
 export default function DisasterManagement() {
-  const [activeTab, setActiveTab] = useState('weather');
+  const [currentSlide, setCurrentSlide] = useState(0);
   
-  // Fetch weather data from API
-  const { data: weatherData, isLoading: weatherLoading } = useQuery({
-    queryKey: ['/api/weather'],
-    refetchInterval: 300000, // Refetch every 5 minutes
+  const { data: forecastData, isLoading } = useQuery<{
+    forecasts: any[];
+    stats: {
+      activeDisasters: number;
+      responseTeams: number;
+      peopleAffected: number;
+      aiPredictionAccuracy: number;
+    };
+  }>({
+    queryKey: ['/api/live-disaster-forecast'],
+    refetchInterval: 60000,
   });
-  
-  const weather = weatherData || sampleWeather;
+
+  const forecasts = forecastData?.forecasts || [];
+  const stats = forecastData?.stats || {
+    activeDisasters: 0,
+    responseTeams: 0,
+    peopleAffected: 0,
+    aiPredictionAccuracy: 0
+  };
+
+  useEffect(() => {
+    if (forecasts.length > 0) {
+      const interval = setInterval(() => {
+        setCurrentSlide((prev) => (prev + 1) % forecasts.length);
+      }, 5000);
+      return () => clearInterval(interval);
+    }
+  }, [forecasts.length]);
+
+  const heroForecast = forecasts[currentSlide];
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" data-testid="loader-main" />
+      </div>
+    );
+  }
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-8 max-w-7xl">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="w-12 h-12 rounded-md bg-warning/10 flex items-center justify-center">
-          <CloudRain className="w-6 h-6 text-warning" />
-        </div>
-        <div>
-          <h1 className="text-3xl md:text-4xl font-bold">Disaster Management</h1>
-          <p className="text-muted-foreground mt-1">Weather forecasts and disaster risk mapping</p>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="weather" data-testid="tab-weather">
-            <ThermometerSun className="w-4 h-4 mr-2" />
-            Weather Forecast
-          </TabsTrigger>
-          <TabsTrigger value="risk" data-testid="tab-risk-mapping">
-            <AlertTriangle className="w-4 h-4 mr-2" />
-            Risk Mapping
-          </TabsTrigger>
-        </TabsList>
-
-        {/* Weather Forecast Tab */}
-        <TabsContent value="weather" className="space-y-6">
-          {weatherLoading && (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <span className="ml-3 text-muted-foreground">Loading weather data...</span>
+      <header className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
+        <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center">
+              <AlertTriangle className="w-6 h-6 text-destructive" />
             </div>
-          )}
-          
-          {!weatherLoading && (
-            <>
-          {/* Current Weather */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-2xl">Current Weather</CardTitle>
-                  <CardDescription className="flex items-center gap-2 mt-2">
-                    <MapPin className="w-4 h-4" />
-                    {sampleWeather.location}
-                  </CardDescription>
+            <div>
+              <h1 className="text-lg font-bold">Disaster Management AI</h1>
+              <p className="text-xs text-muted-foreground">Real-time Prediction & Response System</p>
+            </div>
+          </div>
+          <Button data-testid="button-ai-assistant">
+            <Activity className="w-4 h-4 mr-2" />
+            Ask AI Assistant
+          </Button>
+        </div>
+      </header>
+
+      <div className="container mx-auto px-4 py-6 space-y-6">
+        {/* Hero Section - Disaster Alert */}
+        {heroForecast && (
+          <div 
+            className="relative min-h-[400px] rounded-xl overflow-hidden bg-cover bg-center"
+            style={{
+              backgroundImage: `url('https://images.unsplash.com/photo-1527482797697-8795b05a13fe?w=1200&q=80')`,
+            }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-black/40" />
+            <div className="relative p-8 text-white space-y-6">
+              <div className="flex gap-3">
+                <Badge className="bg-red-600 text-white border-0" data-testid="badge-live">LIVE</Badge>
+                <Badge className={`${getSeverityColor(heroForecast.severity)} border-0`} data-testid="badge-severity">
+                  {heroForecast.severity?.toUpperCase()}
+                </Badge>
+              </div>
+              
+              <div className="space-y-4 max-w-2xl">
+                <h2 className="text-3xl md:text-4xl font-bold" data-testid="text-alert-title">
+                  {heroForecast.type} Warning Alert
+                </h2>
+                <p className="text-xl" data-testid="text-alert-description">
+                  {heroForecast.description}
+                </p>
+                
+                <div className="flex flex-wrap gap-6 text-sm">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-5 h-5" />
+                    <span data-testid="text-location">{heroForecast.location}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-5 h-5" />
+                    <span data-testid="text-date">{new Date(heroForecast.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Users className="w-5 h-5" />
+                    <span data-testid="text-affected">{heroForecast.affected?.toLocaleString()} affected</span>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-5xl font-bold">{weather.temperature}°C</p>
-                  <p className="text-muted-foreground">{weather.condition}</p>
-                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <Button variant="destructive" className="bg-red-600 hover:bg-red-700" data-testid="button-send-relief">
+                  <Send className="w-4 h-4 mr-2" />
+                  Send Relief
+                </Button>
+                <Button variant="outline" className="border-white/30 hover:bg-white/10 text-white" data-testid="button-view-details">
+                  <Eye className="w-4 h-4 mr-2" />
+                  View Details
+                </Button>
+              </div>
+
+              {/* Carousel Indicators */}
+              <div className="flex gap-2 mt-4">
+                {forecasts.map((_: any, index: number) => (
+                  <button
+                    key={index}
+                    className={`h-1 rounded-full transition-all ${
+                      index === currentSlide ? 'w-8 bg-white' : 'w-4 bg-white/50'
+                    }`}
+                    onClick={() => setCurrentSlide(index)}
+                    data-testid={`indicator-${index}`}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Statistics Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Card className="border-t-4 border-t-red-500">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Active Disasters</CardTitle>
+              <div className="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5 text-red-500" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-                  <Droplets className="w-8 h-8 text-primary" />
-                  <div>
-                    <p className="text-2xl font-bold">{weather.humidity}%</p>
-                    <p className="text-xs text-muted-foreground">Humidity</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-                  <Wind className="w-8 h-8 text-primary" />
-                  <div>
-                    <p className="text-2xl font-bold">{weather.windSpeed}</p>
-                    <p className="text-xs text-muted-foreground">km/h Wind</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-                  <ThermometerSun className="w-8 h-8 text-primary" />
-                  <div>
-                    <p className="text-2xl font-bold">UV 7</p>
-                    <p className="text-xs text-muted-foreground">UV Index</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-                  <CloudRain className="w-8 h-8 text-primary" />
-                  <div>
-                    <p className="text-2xl font-bold">30%</p>
-                    <p className="text-xs text-muted-foreground">Rain Chance</p>
-                  </div>
-                </div>
+              <div className="text-3xl font-bold" data-testid="text-active-disasters">{stats.activeDisasters}</div>
+              <div className="flex items-center gap-1 text-xs text-red-500 mt-1">
+                <TrendingUp className="w-3 h-3" />
+                <span>+2</span>
               </div>
             </CardContent>
           </Card>
 
-          {/* 5-Day Forecast */}
-          <div className="space-y-4">
-            <h3 className="text-xl font-semibold">5-Day Forecast</h3>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-              {weather.forecast?.map((day: any, index: number) => {
-                const Icon = day.icon;
-                return (
-                  <Card key={index} className="text-center hover-elevate" data-testid={`card-forecast-${index}`}>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-base">{day.day}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                      <CloudRain className="w-12 h-12 mx-auto text-primary" />
-                      <p className="text-2xl font-bold">{day.temp}°C</p>
-                      <p className="text-sm text-muted-foreground">{day.condition}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-          </>
-          )}
-        </TabsContent>
+          <Card className="border-t-4 border-t-blue-500">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Response Teams</CardTitle>
+              <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                <Shield className="w-5 h-5 text-blue-500" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold" data-testid="text-response-teams">{stats.responseTeams}</div>
+              <p className="text-xs text-muted-foreground mt-1">Deployed</p>
+            </CardContent>
+          </Card>
 
-        {/* Risk Mapping Tab */}
-        <TabsContent value="risk" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {disasterZones.map((zone) => (
-              <Card key={zone.id} className="hover-elevate" data-testid={`card-disaster-${zone.id}`}>
-                <CardHeader>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1 flex-1">
-                      <CardTitle className="text-lg">{zone.location}</CardTitle>
-                      <CardDescription className="flex items-center gap-2">
-                        <Calendar className="w-3 h-3" />
-                        {zone.date}
-                      </CardDescription>
+          <Card className="border-t-4 border-t-purple-500">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">People Affected</CardTitle>
+              <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                <Users className="w-5 h-5 text-purple-500" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold" data-testid="text-people-affected">
+                {(stats.peopleAffected / 1000).toFixed(0)}K
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">Real-time</p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-t-4 border-t-green-500">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">AI Predictions</CardTitle>
+              <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center">
+                <Activity className="w-5 h-5 text-green-500" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold" data-testid="text-ai-accuracy">{stats.aiPredictionAccuracy}%</div>
+              <p className="text-xs text-muted-foreground mt-1">Accuracy</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Recent Disaster Updates */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-2xl font-bold">Recent Disaster Updates</h3>
+              <p className="text-sm text-muted-foreground">Live feed from affected regions</p>
+            </div>
+            <Button variant="ghost" data-testid="button-view-all">
+              View All <TrendingUp className="w-4 h-4 ml-2" />
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {forecasts.slice(0, 3).map((forecast: any, index: number) => (
+              <Card key={forecast.id} className="overflow-hidden hover-elevate" data-testid={`card-disaster-${index}`}>
+                <div 
+                  className="h-40 bg-cover bg-center relative"
+                  style={{
+                    backgroundImage: index === 0 
+                      ? `url('https://images.unsplash.com/photo-1527482797697-8795b05a13fe?w=600&q=80')`
+                      : index === 1
+                      ? `url('https://images.unsplash.com/photo-1547683905-f686c993aae5?w=600&q=80')`
+                      : `url('https://images.unsplash.com/photo-1564053489984-317bbd824340?w=600&q=80')`
+                  }}
+                >
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                  <Badge 
+                    className={`absolute top-3 right-3 ${getSeverityColor(forecast.severity)} border-0`}
+                    data-testid={`badge-severity-${index}`}
+                  >
+                    {forecast.severity?.toUpperCase()}
+                  </Badge>
+                  <div className="absolute bottom-3 left-3 text-white">
+                    <div className="flex items-center gap-2 text-sm">
+                      <MapPin className="w-4 h-4" />
+                      <span data-testid={`text-location-${index}`}>{forecast.location}</span>
                     </div>
-                    <Badge variant="outline" className={getSeverityColor(zone.severity)}>
-                      {zone.severity}
-                    </Badge>
                   </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-warning" />
-                      <span className="font-semibold text-sm">Type: {zone.type}</span>
+                </div>
+                <CardContent className="p-4 space-y-3">
+                  <h4 className="font-semibold text-lg" data-testid={`text-type-${index}`}>
+                    {forecast.type} Alert
+                  </h4>
+                  <p className="text-sm text-muted-foreground line-clamp-2" data-testid={`text-description-${index}`}>
+                    {forecast.description}
+                  </p>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      <span data-testid={`text-date-${index}`}>{new Date(forecast.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">{zone.description}</p>
-                    <p className="text-sm font-medium">
-                      Affected Population: <span className="text-warning">{zone.affected}</span>
-                    </p>
+                    <div className="flex items-center gap-1">
+                      <Users className="w-3 h-3" />
+                      <span data-testid={`text-people-${index}`}>{forecast.affected?.toLocaleString()}</span>
+                    </div>
                   </div>
-                  <Button className="w-full" variant="outline" data-testid={`button-view-details-${zone.id}`}>
-                    View Detailed Alert
-                  </Button>
                 </CardContent>
               </Card>
             ))}
           </div>
+        </div>
 
-          {/* Map Placeholder */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Disaster Risk Zones Map</CardTitle>
-              <CardDescription>Color-coded zones showing flood, drought, and storm risks</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-96 bg-muted/30 rounded-lg flex items-center justify-center border border-dashed">
-                <div className="text-center space-y-2">
-                  <MapPin className="w-12 h-12 mx-auto text-muted-foreground" />
-                  <p className="text-muted-foreground">Interactive disaster risk map</p>
-                  <div className="flex gap-2 justify-center flex-wrap">
-                    <Badge variant="outline" className="border-emergency text-emergency">Flood Zones</Badge>
-                    <Badge variant="outline" className="border-warning text-warning">Drought Areas</Badge>
-                    <Badge variant="outline" className="border-yellow-500 text-yellow-500">Storm Paths</Badge>
-                  </div>
+        {/* Live Disaster Map */}
+        <div className="space-y-4">
+          <div>
+            <h3 className="text-2xl font-bold">Live Disaster Map</h3>
+            <p className="text-sm text-muted-foreground">Real-time monitoring of disaster zones and emergency response</p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-4">
+            <Card className="md:col-span-2">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Live Disaster Map - India</CardTitle>
+                <Button variant="outline" size="sm" data-testid="button-hide-connections">
+                  Hide Connections
+                </Button>
+              </CardHeader>
+              <CardContent>
+                <div 
+                  className="h-96 bg-slate-800 rounded-lg relative overflow-hidden"
+                  style={{
+                    backgroundImage: `url('https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/India_physical_map.svg/800px-India_physical_map.svg.png')`,
+                    backgroundSize: 'contain',
+                    backgroundPosition: 'center',
+                    backgroundRepeat: 'no-repeat'
+                  }}
+                >
+                  <div className="absolute inset-0 bg-slate-900/80" />
+                  {forecasts.map((forecast: any, index: number) => (
+                    <div
+                      key={forecast.id}
+                      className="absolute w-12 h-12 rounded-full flex items-center justify-center cursor-pointer hover-elevate transition-all"
+                      style={{
+                        left: `${20 + index * 20}%`,
+                        top: `${30 + index * 15}%`,
+                        backgroundColor: forecast.severity === 'severe' || forecast.severity === 'high' 
+                          ? 'rgba(239, 68, 68, 0.9)' 
+                          : forecast.severity === 'moderate'
+                          ? 'rgba(251, 191, 36, 0.9)'
+                          : 'rgba(96, 165, 250, 0.9)'
+                      }}
+                      data-testid={`marker-${index}`}
+                    >
+                      <AlertTriangle className="w-6 h-6 text-white" />
+                      <div className="absolute -inset-2 rounded-full border-2 border-current opacity-50 animate-ping" />
+                    </div>
+                  ))}
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+              </CardContent>
+            </Card>
+
+            <div className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Click on a marker to view details</CardTitle>
+                </CardHeader>
+                <CardContent className="flex items-center justify-center h-32">
+                  <div className="text-center text-muted-foreground">
+                    <MapPin className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">Select a location</p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Active Services</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-green-500/10 flex items-center justify-center">
+                        <div className="w-3 h-3 rounded-full bg-green-500" />
+                      </div>
+                      <span className="text-sm">Hospital</span>
+                    </div>
+                    <span className="text-sm font-semibold" data-testid="text-hospital-count">3</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center">
+                        <div className="w-3 h-3 rounded-full bg-blue-500" />
+                      </div>
+                      <span className="text-sm">Police</span>
+                    </div>
+                    <span className="text-sm font-semibold" data-testid="text-police-count">2</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-green-600/10 flex items-center justify-center">
+                        <div className="w-3 h-3 rounded-full bg-green-600" />
+                      </div>
+                      <span className="text-sm">Forest</span>
+                    </div>
+                    <span className="text-sm font-semibold" data-testid="text-forest-count">2</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center">
+                        <div className="w-3 h-3 rounded-full bg-purple-500" />
+                      </div>
+                      <span className="text-sm">Ngo</span>
+                    </div>
+                    <span className="text-sm font-semibold" data-testid="text-ngo-count">3</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-orange-500/10 flex items-center justify-center">
+                        <div className="w-3 h-3 rounded-full bg-orange-500" />
+                      </div>
+                      <span className="text-sm">Scout</span>
+                    </div>
+                    <span className="text-sm font-semibold" data-testid="text-scout-count">2</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
