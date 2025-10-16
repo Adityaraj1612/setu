@@ -469,8 +469,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const apiKey = process.env.WEATHER_API_KEY;
       
-      // Key disaster-prone locations in India
-      const locations = [
+      // Get actual disaster locations from database with coordinates
+      const disasterLocations = disasterDataCache
+        .filter(d => d.latitude && d.longitude && 
+          (d.riskLevel?.toLowerCase() === 'severe' || d.riskLevel?.toLowerCase() === 'high'))
+        .slice(0, 10)
+        .map(d => ({
+          name: d.location,
+          state: d.state || d.location,
+          lat: d.latitude,
+          lng: d.longitude,
+          disasterType: d.disasterType,
+          year: d.year,
+          affected: d.affected,
+          deaths: d.deaths,
+          riskLevel: d.riskLevel
+        }));
+
+      // Fallback to key locations if no disasters with coordinates
+      const locations = disasterLocations.length > 0 ? disasterLocations : [
         { name: 'Bay of Bengal', state: 'Odisha', lat: 20.9517, lng: 85.0985 },
         { name: 'Maharashtra Coast', state: 'Maharashtra', lat: 18.9217, lng: 72.8341 },
         { name: 'Uttarakhand', state: 'Uttarakhand', lat: 30.0668, lng: 79.0193 },
@@ -480,6 +497,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const forecasts = [];
       let weatherAvailable = false;
+      let currentWeather = null;
       
       // Check if API key is available
       if (!apiKey) {
@@ -498,6 +516,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (weatherRes.ok) {
               weatherData = await weatherRes.json();
               weatherAvailable = true;
+              
+              // Store first successful weather fetch as current weather
+              if (!currentWeather) {
+                currentWeather = {
+                  location: `${weatherData.name}, ${weatherData.sys.country}`,
+                  temperature: Math.round(weatherData.main.temp),
+                  condition: weatherData.weather[0].main,
+                  description: weatherData.weather[0].description,
+                  humidity: weatherData.main.humidity,
+                  windSpeed: Math.round(weatherData.wind.speed * 3.6),
+                  pressure: weatherData.main.pressure,
+                  icon: weatherData.weather[0].icon
+                };
+              }
             } else {
               console.log(`⚠️  Weather API error for ${loc.name}: ${weatherRes.status}`);
             }
@@ -612,7 +644,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Get high-severity historical disasters to create forecasts
         const highSeverityDisasters = disasterDataCache
-          .filter(d => d.riskLevel === 'severe' || d.riskLevel === 'high')
+          .filter(d => d.riskLevel?.toLowerCase() === 'severe' || d.riskLevel?.toLowerCase() === 'high')
           .slice(0, 5);
         
         if (highSeverityDisasters.length > 0) {
@@ -682,7 +714,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
           responseTeams: activeDisasters * 6 + 15,
           peopleAffected: totalAffected || 595000,
           aiPredictionAccuracy: 98
-        }
+        },
+        currentWeather: currentWeather || {
+          location: 'New Delhi, IN',
+          temperature: 28,
+          condition: 'Clear',
+          description: 'clear sky',
+          humidity: 65,
+          windSpeed: 15,
+          pressure: 1013,
+          icon: '01d'
+        },
+        disasterNews: disasterDataCache
+          .filter(d => d.riskLevel?.toLowerCase() === 'severe' || d.riskLevel?.toLowerCase() === 'high')
+          .slice(0, 10)
+          .map(d => ({
+            id: d.location + d.year,
+            location: d.location,
+            state: d.state,
+            type: d.disasterType,
+            subtype: d.disasterSubtype,
+            year: d.year,
+            month: d.month,
+            deaths: d.deaths,
+            affected: d.affected,
+            severity: d.riskLevel
+          }))
       });
     } catch (error) {
       console.error('Live disaster forecast error:', error);

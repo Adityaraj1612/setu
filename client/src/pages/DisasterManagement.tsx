@@ -30,6 +30,17 @@ export default function DisasterManagement() {
       peopleAffected: number;
       aiPredictionAccuracy: number;
     };
+    currentWeather: {
+      location: string;
+      temperature: number;
+      condition: string;
+      description: string;
+      humidity: number;
+      windSpeed: number;
+      pressure: number;
+      icon: string;
+    };
+    disasterNews: any[];
   }>({
     queryKey: ['/api/live-disaster-forecast'],
     refetchInterval: 60000,
@@ -42,6 +53,8 @@ export default function DisasterManagement() {
     peopleAffected: 0,
     aiPredictionAccuracy: 0
   };
+  const currentWeather = forecastData?.currentWeather;
+  const disasterNews = forecastData?.disasterNews || [];
 
   useEffect(() => {
     if (forecasts.length > 0) {
@@ -66,7 +79,7 @@ export default function DisasterManagement() {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
-        <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+        <div className="container mx-auto px-4 py-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center">
               <AlertTriangle className="w-6 h-6 text-destructive" />
@@ -76,14 +89,41 @@ export default function DisasterManagement() {
               <p className="text-xs text-muted-foreground">Real-time Prediction & Response System</p>
             </div>
           </div>
-          <Button data-testid="button-ai-assistant">
-            <Activity className="w-4 h-4 mr-2" />
-            Ask AI Assistant
-          </Button>
         </div>
       </header>
 
       <div className="container mx-auto px-4 py-6 space-y-6">
+        {/* Current Weather Banner */}
+        {currentWeather && (
+          <Card className="border-l-4 border-l-primary">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="text-5xl font-bold">{currentWeather.temperature}°C</div>
+                  <div>
+                    <p className="font-semibold text-lg">{currentWeather.location}</p>
+                    <p className="text-sm text-muted-foreground capitalize">{currentWeather.description}</p>
+                  </div>
+                </div>
+                <div className="flex gap-6 text-sm">
+                  <div>
+                    <p className="text-muted-foreground">Humidity</p>
+                    <p className="font-semibold">{currentWeather.humidity}%</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Wind</p>
+                    <p className="font-semibold">{currentWeather.windSpeed} km/h</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Pressure</p>
+                    <p className="font-semibold">{currentWeather.pressure} hPa</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Hero Section - Disaster Alert */}
         {heroForecast && (
           <div 
@@ -213,16 +253,82 @@ export default function DisasterManagement() {
           </Card>
         </div>
 
-        {/* Recent Disaster Updates */}
+        {/* Disaster News from Database */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-2xl font-bold">Recent Disaster Updates</h3>
-              <p className="text-sm text-muted-foreground">Live feed from affected regions</p>
+              <h3 className="text-2xl font-bold">Disaster Events Database</h3>
+              <p className="text-sm text-muted-foreground">Historical high-severity disasters in India</p>
             </div>
             <Button variant="ghost" data-testid="button-view-all">
               View All <TrendingUp className="w-4 h-4 ml-2" />
             </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {disasterNews.slice(0, 6).map((news: any, index: number) => (
+              <Card key={news.id} className="hover-elevate" data-testid={`card-news-${index}`}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1">
+                      <h4 className="font-semibold line-clamp-1" data-testid={`text-news-type-${index}`}>
+                        {news.type}
+                      </h4>
+                      {news.subtype && (
+                        <p className="text-xs text-muted-foreground line-clamp-1">{news.subtype}</p>
+                      )}
+                    </div>
+                    <Badge 
+                      variant="outline" 
+                      className={getSeverityColor(news.severity)}
+                      data-testid={`badge-news-severity-${index}`}
+                    >
+                      {news.severity}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm">
+                      <MapPin className="w-4 h-4 text-muted-foreground" />
+                      <span className="line-clamp-1" data-testid={`text-news-location-${index}`}>
+                        {news.location}, {news.state}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm">
+                      <Calendar className="w-4 h-4 text-muted-foreground" />
+                      <span data-testid={`text-news-date-${index}`}>
+                        {news.month ? `${news.month}/` : ''}{news.year}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="bg-muted/50 rounded p-2">
+                      <p className="text-muted-foreground">Deaths</p>
+                      <p className="font-semibold text-destructive" data-testid={`text-news-deaths-${index}`}>
+                        {news.deaths?.toLocaleString() || 'N/A'}
+                      </p>
+                    </div>
+                    <div className="bg-muted/50 rounded p-2">
+                      <p className="text-muted-foreground">Affected</p>
+                      <p className="font-semibold text-warning" data-testid={`text-news-affected-${index}`}>
+                        {news.affected?.toLocaleString() || 'N/A'}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* Recent Disaster Forecasts */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-2xl font-bold">Live Disaster Forecasts</h3>
+              <p className="text-sm text-muted-foreground">AI-powered predictions based on current weather</p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
