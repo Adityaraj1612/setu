@@ -128,6 +128,8 @@ class AudioManager {
 
   stopAlarm(): void {
     try {
+      console.log('🔇 Stopping all audio sources...');
+      
       // Stop AudioContext sources
       this.currentSources.forEach(source => {
         try {
@@ -143,9 +145,21 @@ class AudioManager {
       if (this.fallbackAudio) {
         this.fallbackAudio.pause();
         this.fallbackAudio.currentTime = 0;
+        this.fallbackAudio.loop = false;
       }
+      
+      // Also try to stop any other audio elements that might be playing
+      const audioElements = document.querySelectorAll('audio');
+      audioElements.forEach(audio => {
+        try {
+          audio.pause();
+          audio.currentTime = 0;
+        } catch (error) {
+          console.warn('Error stopping audio element:', error);
+        }
+      });
 
-      console.log('Alarm stopped');
+      console.log('✅ All audio sources stopped');
     } catch (error) {
       console.error('Error stopping alarm:', error);
     }

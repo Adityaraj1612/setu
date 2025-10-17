@@ -4,14 +4,16 @@ import { Button } from "@/components/ui/button";
 import { ShieldCheck, CloudRain, Sprout, MapPin, Bell, TrendingUp } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { WeatherWidget } from "@/components/WeatherWidget";
+import { SimpleWeatherWidget } from "@/components/SimpleWeatherWidget";
 import { ThreeScene } from "@/components/ThreeScene";
 import { IntroVideo } from "@/components/IntroVideo";
 
 export default function Home() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [showIntroVideo, setShowIntroVideo] = useState(false);
   const [locationPermission, setLocationPermission] = useState<'granted' | 'denied' | 'prompt'>('prompt');
   const [currentLocation, setCurrentLocation] = useState<{
@@ -125,10 +127,10 @@ export default function Home() {
       {/* Welcome Section */}
       <div className="space-y-2">
         <h2 className="text-3xl md:text-4xl font-bold">
-          Welcome back, {user?.displayName?.split(' ')[0] || 'User'}
+          {t('home.welcome')}, {user?.displayName?.split(' ')[0] || 'User'}
         </h2>
         <p className="text-lg text-muted-foreground">
-          Your personalized safety dashboard with AI-powered predictions
+          {t('home.dashboard')}
         </p>
       </div>
 
@@ -142,9 +144,9 @@ export default function Home() {
               <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 animate-float">
                 <ShieldCheck className="w-6 h-6 text-primary" />
               </div>
-              <CardTitle className="text-xl group-hover:text-primary transition-colors">Women Safety & Empowerment</CardTitle>
+              <CardTitle className="text-xl group-hover:text-primary transition-colors">{t('home.womenSafety.title')}</CardTitle>
               <CardDescription className="text-base">
-                Access government schemes and real-time danger zone alerts
+                {t('home.womenSafety.desc')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -159,7 +161,7 @@ export default function Home() {
                 </div>
               </div>
               <Button className="mt-4 w-full" data-testid="button-explore-women-safety">
-                Explore Features
+                {t('home.exploreFeatures')}
               </Button>
             </CardContent>
           </Card>
@@ -173,9 +175,9 @@ export default function Home() {
               <div className="w-12 h-12 rounded-md bg-warning/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 animate-float" style={{animationDelay: '0.5s'}}>
                 <CloudRain className="w-6 h-6 text-warning" />
               </div>
-              <CardTitle className="text-xl group-hover:text-warning transition-colors">Disaster Management</CardTitle>
+              <CardTitle className="text-xl group-hover:text-warning transition-colors">{t('home.disaster.title')}</CardTitle>
               <CardDescription className="text-base">
-                Weather forecasts and disaster risk zone mapping
+                {t('home.disaster.desc')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -190,7 +192,7 @@ export default function Home() {
                 </div>
               </div>
               <Button className="mt-4 w-full" data-testid="button-explore-disaster">
-                View Forecast
+                {t('home.viewForecast')}
               </Button>
             </CardContent>
           </Card>
@@ -204,9 +206,9 @@ export default function Home() {
               <div className="w-12 h-12 rounded-md bg-safe/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 animate-float" style={{animationDelay: '1s'}}>
                 <Sprout className="w-6 h-6 text-safe" />
               </div>
-              <CardTitle className="text-xl group-hover:text-safe transition-colors">Farmers Support</CardTitle>
+              <CardTitle className="text-xl group-hover:text-safe transition-colors">{t('home.farmers.title')}</CardTitle>
               <CardDescription className="text-base">
-                AI crop recommendations and disease detection
+                {t('home.farmers.desc')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -221,7 +223,7 @@ export default function Home() {
                 </div>
               </div>
               <Button className="mt-4 w-full" data-testid="button-explore-farmers">
-                Get Recommendations
+                {t('home.getRecommendations')}
               </Button>
             </CardContent>
           </Card>
@@ -229,9 +231,7 @@ export default function Home() {
       </div>
 
       {/* Weather Widget */}
-      {currentLocation && (
-        <WeatherWidget location={currentLocation} />
-      )}
+      <SimpleWeatherWidget />
 
       {/* Quick Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

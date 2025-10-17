@@ -4,6 +4,9 @@ import { Loader2, AlertTriangle, MapPin, Calendar, Users, Shield, Activity, Tren
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { SimpleWeatherWidget } from "@/components/SimpleWeatherWidget";
+import { LiveDisasterMap } from "@/components/LiveDisasterMap";
+import { WeatherAlerts } from "@/components/WeatherAlerts";
 
 const getSeverityColor = (severity: string) => {
   switch (severity?.toLowerCase()) {
@@ -93,36 +96,11 @@ export default function DisasterManagement() {
       </header>
 
       <div className="container mx-auto px-4 py-6 space-y-6">
-        {/* Current Weather Banner */}
-        {currentWeather && (
-          <Card className="border-l-4 border-l-primary">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="text-5xl font-bold">{currentWeather.temperature}°C</div>
-                  <div>
-                    <p className="font-semibold text-lg">{currentWeather.location}</p>
-                    <p className="text-sm text-muted-foreground capitalize">{currentWeather.description}</p>
-                  </div>
-                </div>
-                <div className="flex gap-6 text-sm">
-                  <div>
-                    <p className="text-muted-foreground">Humidity</p>
-                    <p className="font-semibold">{currentWeather.humidity}%</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Wind</p>
-                    <p className="font-semibold">{currentWeather.windSpeed} km/h</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Pressure</p>
-                    <p className="font-semibold">{currentWeather.pressure} hPa</p>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        {/* Weather Widget with Location Access */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <SimpleWeatherWidget />
+          <WeatherAlerts />
+        </div>
 
         {/* Hero Section - Disaster Alert */}
         {heroForecast && (
@@ -381,123 +359,8 @@ export default function DisasterManagement() {
           </div>
         </div>
 
-        {/* Live Disaster Map */}
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-2xl font-bold">Live Disaster Map</h3>
-            <p className="text-sm text-muted-foreground">Real-time monitoring of disaster zones and emergency response</p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-4">
-            <Card className="md:col-span-2">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Live Disaster Map - India</CardTitle>
-                <Button variant="outline" size="sm" data-testid="button-hide-connections">
-                  Hide Connections
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <div 
-                  className="h-96 bg-slate-800 rounded-lg relative overflow-hidden"
-                  style={{
-                    backgroundImage: `url('https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/India_physical_map.svg/800px-India_physical_map.svg.png')`,
-                    backgroundSize: 'contain',
-                    backgroundPosition: 'center',
-                    backgroundRepeat: 'no-repeat'
-                  }}
-                >
-                  <div className="absolute inset-0 bg-slate-900/80" />
-                  {forecasts.map((forecast: any, index: number) => (
-                    <div
-                      key={forecast.id}
-                      className="absolute w-12 h-12 rounded-full flex items-center justify-center cursor-pointer hover-elevate transition-all"
-                      style={{
-                        left: `${20 + index * 20}%`,
-                        top: `${30 + index * 15}%`,
-                        backgroundColor: forecast.severity === 'severe' || forecast.severity === 'high' 
-                          ? 'rgba(239, 68, 68, 0.9)' 
-                          : forecast.severity === 'moderate'
-                          ? 'rgba(251, 191, 36, 0.9)'
-                          : 'rgba(96, 165, 250, 0.9)'
-                      }}
-                      data-testid={`marker-${index}`}
-                    >
-                      <AlertTriangle className="w-6 h-6 text-white" />
-                      <div className="absolute -inset-2 rounded-full border-2 border-current opacity-50 animate-ping" />
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="space-y-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Click on a marker to view details</CardTitle>
-                </CardHeader>
-                <CardContent className="flex items-center justify-center h-32">
-                  <div className="text-center text-muted-foreground">
-                    <MapPin className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                    <p className="text-sm">Select a location</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Active Services</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-green-500/10 flex items-center justify-center">
-                        <div className="w-3 h-3 rounded-full bg-green-500" />
-                      </div>
-                      <span className="text-sm">Hospital</span>
-                    </div>
-                    <span className="text-sm font-semibold" data-testid="text-hospital-count">3</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center">
-                        <div className="w-3 h-3 rounded-full bg-blue-500" />
-                      </div>
-                      <span className="text-sm">Police</span>
-                    </div>
-                    <span className="text-sm font-semibold" data-testid="text-police-count">2</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-green-600/10 flex items-center justify-center">
-                        <div className="w-3 h-3 rounded-full bg-green-600" />
-                      </div>
-                      <span className="text-sm">Forest</span>
-                    </div>
-                    <span className="text-sm font-semibold" data-testid="text-forest-count">2</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center">
-                        <div className="w-3 h-3 rounded-full bg-purple-500" />
-                      </div>
-                      <span className="text-sm">Ngo</span>
-                    </div>
-                    <span className="text-sm font-semibold" data-testid="text-ngo-count">3</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-orange-500/10 flex items-center justify-center">
-                        <div className="w-3 h-3 rounded-full bg-orange-500" />
-                      </div>
-                      <span className="text-sm">Scout</span>
-                    </div>
-                    <span className="text-sm font-semibold" data-testid="text-scout-count">2</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </div>
+        {/* Live Interactive Disaster Map */}
+        <LiveDisasterMap />
       </div>
     </div>
   );

@@ -118,10 +118,13 @@ export function EmergencyAlertModal({ open, onClose, location, onSOS }: Emergenc
   }, [alarmActive, status, triggerSOS]);
 
   const handleSafe = () => {
+    console.log('🔇 User clicked "I\'m Safe" - stopping alarm');
     setStatus('safe');
+    setAlarmActive(false);
     setAutoSosCountdown(20); // Reset auto SOS countdown
     // Stop alarm sound immediately when user clicks "I'm Safe"
     audioManager.stopAlarm();
+    console.log('✅ Alarm stopped, closing modal in 1 second');
     setTimeout(() => onClose(true), 1000);
   };
 
@@ -143,10 +146,13 @@ export function EmergencyAlertModal({ open, onClose, location, onSOS }: Emergenc
   };
 
   const stopAlarm = () => {
+    console.log('🔇 Stop alarm button clicked');
+    setStatus('safe');
     setAlarmActive(false);
     setAutoSosCountdown(20); // Reset auto SOS countdown
     // Stop all audio
     audioManager.stopAlarm();
+    console.log('✅ Alarm stopped via stop button, closing modal');
     onClose(true);
   };
 

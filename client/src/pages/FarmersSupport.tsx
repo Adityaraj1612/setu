@@ -27,6 +27,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { SimpleWeatherWidget } from "@/components/SimpleWeatherWidget";
 
 // Sample crop data for Punjab districts
 const punjabDistricts = [
@@ -218,6 +219,9 @@ export default function FarmersSupport() {
           <p className="text-muted-foreground mt-1">AI-powered crop recommendations and health monitoring</p>
         </div>
       </div>
+
+      {/* Weather Widget for Farmers */}
+      <SimpleWeatherWidget />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-2">

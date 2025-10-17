@@ -307,78 +307,122 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // GET /api/weather - Fetch weather data from OpenWeatherMap
   app.get("/api/weather", async (req, res) => {
     try {
-      const { lat, lng, location } = req.query;
-      const apiKey = process.env.WEATHER_API_KEY;
+      const { lat, lng, location, force } = req.query;
+      const apiKey = process.env.OPENWEATHER_API_KEY;
       
-      if (!apiKey || apiKey === 'YOUR_OPENWEATHER_API_KEY_HERE') {
-        console.log('Using fallback weather data - API key not configured');
+      console.log(`🌤️ Weather request - lat: ${lat}, lng: ${lng}, location: ${location}, force: ${force}`);
+      
+      if (!apiKey) {
+        console.log('❌ No API key configured');
+        if (force) {
+          return res.status(500).json({ error: 'Weather API key not configured' });
+        }
         return res.json({
-          location: location || 'New Delhi, IN',
-          temperature: 28,
+          location: 'Morinda, Punjab, IN',
+          temperature: 25,
           condition: 'Clear',
           description: 'clear sky',
-          humidity: 65,
-          windSpeed: 12,
-          pressure: 1013,
+          humidity: 68,
+          windSpeed: 8,
+          pressure: 1012,
           visibility: 10,
           icon: '01d',
-          coords: { lat: lat || 28.7041, lng: lng || 77.1025 }
+          coords: { lat: 30.7897, lng: 76.4026 }
         });
       }
       
       let weatherUrl;
+      
       if (lat && lng) {
+        console.log(`🌤️ Fetching weather for coordinates: ${lat}, ${lng}`);
         weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lng}&appid=${apiKey}&units=metric`;
       } else if (location) {
-        weatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${location}&appid=${apiKey}&units=metric`;
+        console.log(`🌤️ Fetching weather for location: ${location}`);
+        weatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(location as string)}&appid=${apiKey}&units=metric`;
       } else {
-        weatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=New Delhi&appid=${apiKey}&units=metric`;
+        console.log('🌤️ No location provided, using Morinda as fallback');
+        weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=30.7897&lon=76.4026&appid=${apiKey}&units=metric`;
       }
       
+      console.log(`🌐 Making OpenWeatherMap API request to: ${weatherUrl}`);
+      
       const response = await fetch(weatherUrl);
+      
       if (!response.ok) {
-        throw new Error('Weather API request failed');
+        const errorText = await response.text();
+        console.error(`❌ OpenWeatherMap API error: ${response.status} ${response.statusText}`);
+        console.error(`❌ Error details: ${errorText}`);
+        
+        if (force) {
+          return res.status(response.status).json({ 
+            error: `OpenWeatherMap API failed: ${response.status}`,
+            details: errorText 
+          });
+        }
+        
+        throw new Error(`OpenWeatherMap request failed: ${response.status}`);
       }
       
       const data = await response.json();
+      console.log(`✅ SUCCESS! OpenWeatherMap API response for: ${data.name}, ${data.sys.country}`);
+      console.log(`🌡️ Temperature: ${data.main.temp}°C, Condition: ${data.weather[0].main}`);
       
       const weatherData = {
-        location: data.name + ', ' + data.sys.country,
+        location: `${data.name}, ${data.sys.country}`,
         temperature: Math.round(data.main.temp),
         condition: data.weather[0].main,
         description: data.weather[0].description,
         humidity: data.main.humidity,
-        windSpeed: Math.round(data.wind.speed * 3.6),
+        windSpeed: Math.round(data.wind.speed * 3.6), // Convert m/s to km/h
         pressure: data.main.pressure,
         visibility: data.visibility ? Math.round(data.visibility / 1000) : null,
         icon: data.weather[0].icon,
-        coords: { lat: data.coord.lat, lng: data.coord.lon }
+        coords: { lat: data.coord.lat, lng: data.coord.lon },
+        source: 'openweathermap-api' // Mark as real API data
       };
       
       res.json(weatherData);
     } catch (error) {
-      console.error('Weather API error:', error);
-      const { lat, lng, location } = req.query;
+      console.error('❌ OpenWeatherMap API error:', error);
+      const { lat, lng, location, force } = req.query;
+      
+      if (force) {
+        return res.status(500).json({ 
+          error: 'Failed to fetch real-time weather data',
+          message: error.message 
+        });
+      }
+      
+      // Use Morinda coordinates if no location provided
+      const morindalat = 30.7897;
+      const morindalng = 76.4026;
+      const finalLat = lat ? parseFloat(lat as string) : morindalat;
+      const finalLng = lng ? parseFloat(lng as string) : morindalng;
+      const finalLocation = lat && lng ? `Location (${finalLat.toFixed(4)}, ${finalLng.toFixed(4)})` : 'Morinda, Punjab, IN';
+      
+      console.log(`📍 Using fallback weather for: ${finalLocation}`);
+      
       res.json({
-        location: (location as string) || 'New Delhi, IN',
-        temperature: 28,
+        location: finalLocation,
+        temperature: 25,
         condition: 'Clear',
         description: 'clear sky',
-        humidity: 65,
-        windSpeed: 12,
-        pressure: 1013,
+        humidity: 68,
+        windSpeed: 8,
+        pressure: 1012,
         visibility: 10,
         icon: '01d',
-        coords: { lat: parseFloat((lat as string) || '28.7041'), lng: parseFloat((lng as string) || '77.1025') }
+        coords: { lat: finalLat, lng: finalLng },
+        source: 'fallback' // Mark as fallback data
       });
     }
   });
 
-  // GET /api/weather/forecast - Get 5-day forecast  
+  // GET /api/weather/forecast - Get 5-day forecast from OpenWeatherMap
   app.get("/api/weather/forecast", async (req, res) => {
     try {
       const { lat, lng, location } = req.query;
-      const apiKey = process.env.WEATHER_API_KEY;
+      const apiKey = process.env.OPENWEATHER_API_KEY;
       
       if (!apiKey) {
         return res.json({ forecast: [] });
@@ -388,14 +432,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (lat && lng) {
         forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lng}&appid=${apiKey}&units=metric`;
       } else if (location) {
-        forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${location}&appid=${apiKey}&units=metric`;
+        forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(location as string)}&appid=${apiKey}&units=metric`;
       } else {
-        forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=New Delhi&appid=${apiKey}&units=metric`;
+        forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=30.7897&lon=76.4026&appid=${apiKey}&units=metric`;
       }
       
       const response = await fetch(forecastUrl);
       if (!response.ok) {
-        throw new Error('Weather forecast API request failed');
+        throw new Error('OpenWeatherMap forecast request failed');
       }
       
       const data = await response.json();
@@ -411,7 +455,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ forecast });
     } catch (error) {
-      console.error('Weather forecast API error:', error);
+      console.error('OpenWeatherMap forecast error:', error);
       res.json({ forecast: [] });
     }
   });
@@ -501,7 +545,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check if API key is available
       if (!apiKey) {
-        console.log('⚠️  Weather API key not configured, using historical data only');
+        console.log('⚠️  OpenWeatherMap API key not configured, using historical data only');
       }
       
       for (const loc of locations) {
@@ -531,7 +575,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 };
               }
             } else {
-              console.log(`⚠️  Weather API error for ${loc.name}: ${weatherRes.status}`);
+              console.log(`⚠️  OpenWeatherMap error for ${loc.name}: ${weatherRes.status}`);
             }
           }
           
@@ -1043,6 +1087,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Crop info error:', error);
       res.status(500).json({ error: 'Failed to get crop information' });
+    }
+  });
+
+  // Test endpoint to verify OpenWeatherMap API is working
+  app.get("/api/test-weather", async (req, res) => {
+    try {
+      const apiKey = process.env.OPENWEATHER_API_KEY;
+      console.log(`🧪 Testing OpenWeatherMap with key: ${apiKey ? 'Present' : 'Missing'}`);
+      
+      if (!apiKey) {
+        return res.json({ error: 'API key missing', fallback: true });
+      }
+      
+      // Test with Morinda coordinates
+      const testUrl = `https://api.openweathermap.org/data/2.5/weather?lat=30.7897&lon=76.4026&appid=${apiKey}&units=metric`;
+      console.log(`🌐 Test URL: ${testUrl}`);
+      
+      const response = await fetch(testUrl);
+      const data = await response.json();
+      
+      if (!response.ok) {
+        console.error('❌ Test failed:', data);
+        return res.json({ error: 'API test failed', details: data });
+      }
+      
+      console.log('✅ Test successful:', data.name, data.sys.country);
+      res.json({ success: true, location: `${data.name}, ${data.sys.country}`, weather: data.weather[0], main: data.main });
+    } catch (error) {
+      console.error('❌ Test error:', error);
+      res.json({ error: error.message });
     }
   });
 
